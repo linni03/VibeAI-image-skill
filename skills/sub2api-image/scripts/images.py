@@ -37,6 +37,10 @@ def run(args):
         if not isinstance(payload, dict) or {'model','prompt','n','stream','size','aspect_ratio'} & payload.keys():
             raise ConfigError('Use dedicated flags for model, prompt, count, size, ratio and stream')
         payload.update(model=model, prompt=args.prompt, n=1)
+        if model == 'nano-banana-3' and payload.get('task') == 'upscale':
+            target = args.tier or payload.get('resolution') or payload.get('image_size')
+            if not args.image or str(target).upper() not in ('2K', '4K', '8K'):
+                raise ConfigError('Banana 3 upscale requires --image and a target tier of 2K, 4K or 8K')
         if args.tier:
             payload['size'] = args.tier
         if args.aspect_ratio:

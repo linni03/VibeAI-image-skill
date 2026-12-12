@@ -217,8 +217,12 @@ class ImageModelTests(unittest.TestCase):
             self.assertEqual(first['model'],'nano-banana-3')
             image = first['images'][0]['path']
             self.assertEqual(json.loads(server.state.requests[0]['body'])['size'],'1K')
-            edit = json.loads(subprocess.check_output(command+['--image',image,'--mask',image,
-                              '--params','{"task":"upscale"}','--submit'],env=env))
+            upscale = command + ['--image', image, '--params', '{"task":"upscale"}', '--submit']
+            rejected = subprocess.run(upscale, env=env, capture_output=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(b'2K', rejected.stderr + rejected.stdout)
+            upscale[upscale.index('1K')] = '2K'
+            edit = json.loads(subprocess.check_output(upscale, env=env))
             self.assertEqual(edit['status'],'completed')
             self.assertEqual(len(server.state.requests),2)
             self.assertEqual(server.state.requests[1]['path'],'/v1/images/edits/async')
