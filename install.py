@@ -182,6 +182,7 @@ def validate_skill_source(source: Path) -> None:
         "scripts/generate.py",
         "scripts/edit.py",
         "scripts/image_client.py",
+        "scripts/images.py",
         "scripts/image_stream.py",
         "scripts/doctor.py",
         "scripts/smoke_test.py",

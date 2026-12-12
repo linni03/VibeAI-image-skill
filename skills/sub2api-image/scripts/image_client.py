@@ -48,7 +48,7 @@ DEFAULT_TIMEOUT_SECONDS = 600
 LEGACY_DEFAULT_TIMEOUT_SECONDS = 180
 DEFAULT_PROGRESS_INTERVAL_SECONDS = 15
 DEFAULT_PROVIDER_PROFILE = "sub2api-openai-oauth"
-SKILL_VERSION = "1.8.0"
+SKILL_VERSION = "2.0.0"
 CONFIG_SCHEMA_VERSION = 2
 DEFAULT_TIMEOUT_MIGRATION_VERSION = (1, 7, 0)
 LEGACY_CONFIG_PATH = Path("~/.config/sub2api-image/config.json").expanduser()
@@ -1299,7 +1299,7 @@ class ImageClient:
         self,
         method: str,
         path: str,
-        body: bytes,
+        body: bytes | None,
         content_type: str,
         *,
         client_request_id: str | None = None,
@@ -1380,6 +1380,17 @@ class ImageClient:
             "application/json",
             client_request_id=client_request_id,
         )
+
+    def image_api(self, path: str, payload=None, files=(), request_id=None):
+        if payload is None:
+            return self._request("GET", path, None, "application/json")
+        body = json.dumps(payload, ensure_ascii=False).encode()
+        content_type = "application/json"
+        if files:
+            fields = {key: value if isinstance(value, str) else json.dumps(value)
+                      for key, value in payload.items()}
+            body, content_type = encode_multipart(fields, files)
+        return self._request("POST", path, body, content_type, client_request_id=request_id)
 
     def generate_stream(
         self,

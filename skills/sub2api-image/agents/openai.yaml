@@ -1,6 +1,6 @@
 interface:
-  display_name: "Sub2API Image"
-  short_description: "Generate and edit images through Sub2API"
+  display_name: "VibeAI Image"
+  short_description: "GPT Image, Nano Banana, Gemini and VibeAI image models"
   default_prompt: "Use $sub2api-image to generate a 1K image and save it locally."
 
 policy:

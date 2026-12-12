@@ -1,6 +1,8 @@
 # VibeAI Sub2API 图像 Skill
 
-这是一个供 Codex 使用的图像生成与编辑 Skill，默认使用 Sub2API 的 OpenAI OAuth 图像账号桥接。安装并配置一次后，可以直接在 Codex 对话中描述图片需求，不需要手动调用接口或安装第三方 Python 包。当前 Skill 版本为 `1.8.0`。
+VibeAI Image Skill `2.0.0` 使用一把生图专用 Key 调用 GPT Image、Nano Banana 和 Gemini Image。使用原安装器更新并保留配置。例：“用 Banana 3 生成一张 1K、9:16 的海报”。
+
+新增模型或参数时，Agent 从[图片 API 与任务查询](https://vibeai.tech/custom/tutorial#images)读取当前规范。`scripts/images.py --models` 查询授权模型，`--reference` 读取公开文档，`--dry-run` 仅预览参数。原 GPT 模型仍使用以下工作流。
 
 从 `1.8.0` 起，默认模型为 `auto`：每次生图或编辑前，Skill 会读取上游 `/v1/models`，自动选用最新的 `flare` 模型（当前为 `gpt-image-2.6-flare`）。上游新增模型后不需要再更新本仓库或重新安装，详见下方“自动选择模型”。
 

@@ -105,6 +105,19 @@ class MockHandler(BaseHTTPRequestHandler):
     def log_message(self, _format: str, *_args: object) -> None:
         return
 
+    def do_GET(self) -> None:
+        if self.path == '/v1/images/models':
+            data = {'data':[{'id':'nano-banana-3','sizes':['1K','8K']}]}
+        elif self.path == '/v1/images/tasks/test-id':
+            image = base64.b64encode(self.server.state.image).decode()
+            data = {'status':'completed','result':{'data':[{'b64_json': image}]}}
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length)
@@ -115,6 +128,11 @@ class MockHandler(BaseHTTPRequestHandler):
                 "body": body,
             }
         )
+        if self.path.endswith('/async'):
+            self.send_response(202)
+            self.end_headers()
+            self.wfile.write(b'{"task_id":"test-id"}')
+            return
         if self.server.state.delay_seconds:
             time.sleep(self.server.state.delay_seconds)
         if self.server.state.error_status is not None:
@@ -187,6 +205,24 @@ class MockServer:
     def base_url(self) -> str:
         host, port = self.server.server_address
         return f"http://{host}:{port}/v1"
+
+
+class ImageModelTests(unittest.TestCase):
+    def test_banana_and_async_edit(self):
+        with MockServer() as server, tempfile.TemporaryDirectory() as folder:
+            env = dict(os.environ, SUB2API_IMAGE_API_KEY='test', SUB2API_IMAGE_BASE_URL=server.base_url)
+            command = [sys.executable, str(SCRIPTS/'images.py'), '--config', folder+'/config.json',
+                       '--model', 'Banana 3', '--tier','1K','--prompt','town','--output-dir',folder]
+            first = json.loads(subprocess.check_output(command,env=env))
+            self.assertEqual(first['model'],'nano-banana-3')
+            image = first['images'][0]['path']
+            self.assertEqual(json.loads(server.state.requests[0]['body'])['size'],'1K')
+            edit = json.loads(subprocess.check_output(command+['--image',image,'--mask',image,
+                              '--params','{"task":"upscale"}','--submit'],env=env))
+            self.assertEqual(edit['status'],'completed')
+            self.assertEqual(len(server.state.requests),2)
+            self.assertEqual(server.state.requests[1]['path'],'/v1/images/edits/async')
+            self.assertIn(b'upscale',server.state.requests[1]['body'])
 
 
 class ConfigTests(unittest.TestCase):
